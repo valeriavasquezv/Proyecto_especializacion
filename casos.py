@@ -71,6 +71,27 @@ CASOS = [
         "estado": 405,
         "contiene": "metodo_no_permitido",
     },
+        {
+        "id": "V-02",
+        "descripcion": "Consulta financiera que requiere aprobacion",
+        "metodo": "POST",
+        "ruta": "/consultas",
+        "json": {
+            "session_id": "prueba-36",
+            "pregunta": "Calcula mi utilidad si tengo ingresos de 100000, costos de 40000 y gastos de 20000."
+        },
+        "estado": 200,
+        "contiene": "pendiente_aprobacion",
+    },
+    {
+        "id": "V-03",
+        "descripcion": "Aprobar operacion financiera pendiente",
+        "metodo": "POST",
+        "ruta": "/consultas/prueba-36/decision",
+        "json": {"aprobar": True},
+        "estado": 200,
+        "contiene": "completado",
+    },
 ]
 
 
