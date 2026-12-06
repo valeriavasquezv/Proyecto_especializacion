@@ -9,11 +9,14 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 
 from src.agente_supervisado import construir_agente_supervisado
 from servicio import logica
+from servicio.errores import registrar
 from servicio.esquemas import (
-    ConsultaFinanciera,
-    DecisionAprobacion,
-    RespuestaFinanciera,
+     ConsultaFinanciera,
+     DecisionAprobacion,
+     RespuestaFinanciera,
+     ErrorRespuesta,
 )
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -43,6 +46,19 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+registrar(app)
+
+ERRORES = {
+    422: {
+        "model": ErrorRespuesta,
+        "description": "La solicitud contiene datos inválidos."
+    },
+    500: {
+        "model": ErrorRespuesta,
+        "description": "Error interno inesperado del servidor."
+    },
+}
+
 @app.get(
     "/salud",
     tags=["sistema"],
@@ -55,8 +71,10 @@ def salud():
     "/consultas",
     response_model=RespuestaFinanciera,
     tags=["consultas"],
-    summary="Realizar una consulta financiera"
+    summary="Realizar una consulta financiera",
+    responses=ERRORES
 )
+
 def consultar(consulta: ConsultaFinanciera):
     return logica.consultar_agente(
         app.state.ejecutor,
@@ -68,8 +86,10 @@ def consultar(consulta: ConsultaFinanciera):
     "/consultas/{session_id}/decision",
     response_model=RespuestaFinanciera,
     tags=["consultas"],
-    summary="Aprobar o rechazar una operación"
+    summary="Aprobar o rechazar una operación",
+    responses=ERRORES
 )
+
 def decidir_consulta(
     session_id: str,
     decision: DecisionAprobacion
