@@ -1,0 +1,6 @@
+.venv
+.venv_chroma_test
+__pycache__
+.pytest_cache
+.git
+.env
