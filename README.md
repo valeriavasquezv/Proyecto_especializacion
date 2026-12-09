@@ -72,7 +72,8 @@ Copy-Item .env.example .env
 Editar el archivo `.env` y agregar la clave personal:
 
 ```dotenv
-GEMINI_API_KEY=tu_clave_personal
+# Configura tu propia clave de Gemini en el archivo .env
+GEMINI_API_KEY=
 ```
 
 No publicar ni compartir credenciales reales.

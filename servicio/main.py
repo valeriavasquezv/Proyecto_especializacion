@@ -1,6 +1,5 @@
 
 from contextlib import asynccontextmanager
-import os
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
@@ -8,7 +7,7 @@ from fastapi import FastAPI
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from src.agente_supervisado import construir_agente_supervisado
-from servicio import logica
+from servicio import config, logica
 from servicio.errores import registrar
 from servicio.esquemas import (
      ConsultaFinanciera,
@@ -22,18 +21,18 @@ from servicio.esquemas import (
 async def lifespan(app: FastAPI):
     load_dotenv()
 
-    api_key = os.getenv("GEMINI_API_KEY")
-
-    if not api_key:
-        raise ValueError(
-            "No se encontró GEMINI_API_KEY. Revisa tu archivo .env."
+    if config.modelo_configurado():
+        modelo = ChatGoogleGenerativeAI(
+            model="gemini-3.1-flash-lite",
+            google_api_key=config.clave_modelo(),
+            temperature=0
         )
 
-    modelo = ChatGoogleGenerativeAI(
-        model="gemini-3.1-flash-lite",
-        google_api_key=api_key,
-        temperature=0
-    )
+        app.state.ejecutor = construir_agente_supervisado(modelo)
+    else:
+        app.state.ejecutor = None
+
+    yield
 
     app.state.ejecutor = construir_agente_supervisado(modelo)
 
@@ -64,8 +63,17 @@ ERRORES = {
     tags=["sistema"],
     summary="Comprobar el estado del servicio"
 )
+
 def salud():
-    return {"estado": "ok"}
+    return {
+        "estado": "ok",
+        "entorno": config.entorno(),
+        "modelo": (
+            "configurado"
+            if config.modelo_configurado()
+            else "sin clave"
+        )
+    }
 
 @app.post(
     "/consultas",
@@ -76,6 +84,14 @@ def salud():
 )
 
 def consultar(consulta: ConsultaFinanciera):
+    if app.state.ejecutor is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(
+            status_code=503,
+            detail="El modelo Gemini no está configurado. Define GEMINI_API_KEY para utilizar las consultas."
+        )
+
     return logica.consultar_agente(
         app.state.ejecutor,
         consulta.session_id,
@@ -94,6 +110,14 @@ def decidir_consulta(
     session_id: str,
     decision: DecisionAprobacion
 ):
+    if app.state.ejecutor is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(
+            status_code=503,
+            detail="El modelo Gemini no está configurado. Define GEMINI_API_KEY para utilizar las consultas."
+        )
+
     return logica.procesar_decision(
         app.state.ejecutor,
         session_id,
