@@ -1,4 +1,4 @@
-
+﻿
 from fastapi.testclient import TestClient
 from unittest.mock import Mock
 
@@ -8,7 +8,7 @@ from servicio.main import app
 # Agente simulado para evitar llamadas reales a Gemini
 agente_simulado = Mock()
 
-# Asignamos el agente simulado a la aplicación
+# Asignamos el agente simulado a la aplicaciÃ³n
 app.state.ejecutor = agente_simulado
 
 # Cliente para realizar solicitudes HTTP de prueba
@@ -18,11 +18,13 @@ def test_salud_api():
     respuesta = cliente.get("/salud")
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"estado": "ok"}
+    assert respuesta.json()["estado"] == "ok"
+    assert "entorno" in respuesta.json()
+    assert "modelo" in respuesta.json()
 
 def test_consulta_pendiente_aprobacion():
     agente_simulado.invoke.return_value = {
-        "__interrupt__": ["Aprobación requerida"]
+        "__interrupt__": ["AprobaciÃ³n requerida"]
     }
 
     respuesta = cliente.post(
@@ -122,3 +124,4 @@ def test_consulta_con_resultado_vacio():
     assert respuesta.status_code == 200
     assert respuesta.json()["estado"] == "completado"
     assert respuesta.json()["respuesta"] == "El agente no generó una respuesta."
+

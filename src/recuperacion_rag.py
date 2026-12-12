@@ -1,7 +1,9 @@
-
+﻿
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_core.documents import Document
+from servicio.contratos import exigir
 
 load_dotenv()
 
@@ -9,7 +11,7 @@ load_dotenv()
 PROMPT_TEMPLATE = """
 Responde la pregunta usando SOLO el contexto de abajo.
 
-Cita la fuente de cada afirmación con su número entre corchetes,
+Cita la fuente de cada afirmación con su nÃºmero entre corchetes,
 por ejemplo [1].
 
 Si el contexto no alcanza para responder,
@@ -123,9 +125,6 @@ def filtrar_documentos_sospechosos(documentos):
 
     return limpios, descartados
 
-
-
-
 def generar_respuesta(pregunta, k=2):
 
     UMBRAL_RELEVANCIA = 0.52
@@ -133,6 +132,12 @@ def generar_respuesta(pregunta, k=2):
     resultados = recuperar_documentos_con_puntajes(
         pregunta,
         k=k
+    )
+
+    resultados = exigir(
+        list[tuple[Document, float]],
+        resultados,
+        "recuperar"
     )
 
     if not resultados:
@@ -160,7 +165,7 @@ def generar_respuesta(pregunta, k=2):
 
     if not chunks:
         return (
-            "No encontr? informaci?n segura y suficiente para responder.",
+            "No encontré información segura y suficiente para responder.",
             {}
         )
 
@@ -175,12 +180,18 @@ def generar_respuesta(pregunta, k=2):
         "Eres un asistente financiero. "
         "Responde utilizando exclusivamente el contexto "
         "proporcionado y cita las fuentes con [1], [2], etc. "
-        "Si la información no es suficiente, indícalo."
+        "Si la información no es suficiente, indÃ­calo."
     )
 
     respuesta = consultar_modelo(
         pregunta=prompt,
         system_instruction=system_instruction
+    )
+
+    respuesta = exigir(
+        str,
+        respuesta,
+        "generar"
     )
 
     numeros_citados = re.findall(r"\[(\d+)\]", respuesta)
@@ -196,3 +207,8 @@ def generar_respuesta(pregunta, k=2):
             fuentes_utilizadas[indice] = "CITA INVÁLIDA"
 
     return respuesta, fuentes_utilizadas
+
+
+
+
+
