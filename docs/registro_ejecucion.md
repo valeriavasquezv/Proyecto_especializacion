@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-13 21:50:14 |
-| Commit del código | 0e18fde (sin cambios) |
+| Fecha (UTC) | 2026-12-13 21:59:45 |
+| Commit del código | 0a840de (sin cambios) |
 | Python | 3.13.7 |
 | Imágenes Docker | api: pymecopilot-ai/api:0.3 (healthy), interfaz: pymecopilot-ai/interfaz:0.1 (running) |
 
