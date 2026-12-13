@@ -25,7 +25,7 @@ COMMIT = re.compile(
     r"\| Commit del código \| ([0-9a-f]{7,40}) \(([^)]*)\) \|"
 )
 CIFRA = re.compile(
-    r"Escenarios: (\d+) de (\d+) cumplidos"
+    r"Escenarios: (\d+) de (\d+)"
 )
 FILA = re.compile(
     r"^\| (E-\d+) \| [^|]+ \| ([^|]+) \|$",

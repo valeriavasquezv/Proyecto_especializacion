@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-13 21:35:05 |
-| Commit del código | 6a81dbe (sin cambios) |
+| Fecha (UTC) | 2026-12-13 21:50:14 |
+| Commit del código | 0e18fde (sin cambios) |
 | Python | 3.13.7 |
 | Imágenes Docker | api: pymecopilot-ai/api:0.3 (healthy), interfaz: pymecopilot-ai/interfaz:0.1 (running) |
 
@@ -22,13 +22,13 @@
 
 ## Resultados
 
-- Escenarios: 13 de 14 (por la interfaz).
+- Escenarios: 14 de 14 (por la interfaz).
 - Pruebas automáticas: 63 pasan, 0 fallan, 0 errores.
 - Ajustes: 4 iteraciones, 3 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
 |---|---|---|
-| E-01 | frecuente | estado 502, se esperaba 200; falta 'estado' |
+| E-01 | frecuente | pasa |
 | E-02 | frecuente | pasa |
 | E-03 | variante | pasa |
 | E-04 | variante | pasa |
