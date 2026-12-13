@@ -97,7 +97,7 @@ def preguntar(texto: str, session_id: str):
     )
 
     try:
-        with urllib.request.urlopen(peticion, timeout=5) as respuesta:
+        with urllib.request.urlopen(peticion, timeout=30) as respuesta:
             return json.loads(respuesta.read())
 
     except urllib.error.HTTPError as error:
