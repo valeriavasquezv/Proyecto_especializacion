@@ -1,4 +1,6 @@
+import os
 
+from servicio.modelo_simulado import crear_modelo_simulado
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
@@ -16,27 +18,27 @@ from servicio.esquemas import (
      ErrorRespuesta,
 )
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     load_dotenv()
 
-    if config.modelo_configurado():
+    if os.getenv("MODELO_SIMULADO", "false").lower() == "true":
+        modelo = crear_modelo_simulado()
+        app.state.ejecutor = construir_agente_supervisado(modelo)
+
+    elif config.modelo_configurado():
         modelo = ChatGoogleGenerativeAI(
             model="gemini-3.1-flash-lite",
             google_api_key=config.clave_modelo(),
             temperature=0
         )
-
         app.state.ejecutor = construir_agente_supervisado(modelo)
+
     else:
         app.state.ejecutor = None
 
     yield
 
-    app.state.ejecutor = construir_agente_supervisado(modelo)
-
-    yield
 
 app = FastAPI(
     title="PymeCopilot AI",
@@ -64,12 +66,15 @@ ERRORES = {
     summary="Comprobar el estado del servicio"
 )
 
+
 def salud():
     return {
         "estado": "ok",
         "entorno": config.entorno(),
         "modelo": (
-            "configurado"
+            "simulado"
+            if os.getenv("MODELO_SIMULADO", "false").lower() == "true"
+            else "configurado"
             if config.modelo_configurado()
             else "sin clave"
         )
