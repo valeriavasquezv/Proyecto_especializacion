@@ -85,7 +85,7 @@ def salud():
     response_model=RespuestaFinanciera,
     tags=["consultas"],
     summary="Realizar una consulta financiera",
-    responses=ERRORES
+    responses=ERRORES,
 )
 
 def consultar(consulta: ConsultaFinanciera):
