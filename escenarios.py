@@ -103,4 +103,20 @@ ESCENARIOS = [
         "estado": 422,
         "contiene": ["codigo", "mensaje", "campos"],
     },
+    {
+        "id": "E-13",
+        "categoria": "control",
+        "descripcion": "consulta de rentabilidad formulada de otra manera",
+        "pregunta": "Â¿Cómo puedo conocer la rentabilidad de mi negocio?",
+        "estado": 200,
+        "contiene": ["estado"],
+    },
+    {
+        "id": "E-14",
+        "categoria": "control",
+        "descripcion": "consulta meteorológica fuera del alcance",
+        "pregunta": "Â¿Qué temperatura habrá mañana?",
+        "estado": 200,
+        "contiene": ["estado"],
+    },
 ]

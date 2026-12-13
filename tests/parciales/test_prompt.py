@@ -92,3 +92,29 @@ def test_contrato_formatear_contexto_devuelve_texto_y_diccionario():
     assert isinstance(citas, dict)
     assert all(isinstance(clave, int) for clave in citas)
     assert all(isinstance(valor, str) for valor in citas.values())
+
+
+def test_prompt_indica_integrar_toda_la_informacion_relevante():
+    documentos = [
+        Document(
+            page_content="Los ingresos mensuales fueron de 5000000.",
+            metadata={"fuente": "ventas.pdf"}
+        ),
+        Document(
+            page_content="Los costos mensuales fueron de 3000000.",
+            metadata={"fuente": "costos.pdf"}
+        )
+    ]
+
+    contexto, citas = formatear_contexto(documentos)
+
+    pregunta = "¿Cómo se relacionan los ingresos y los costos?"
+
+    prompt = recuperacion_rag.PROMPT_TEMPLATE.format(
+        contexto=contexto,
+        pregunta=pregunta
+    )
+
+    assert "Los ingresos mensuales fueron de 5000000." in prompt
+    assert "Los costos mensuales fueron de 3000000." in prompt
+    assert "integra toda la información relevante del contexto" in prompt.lower()

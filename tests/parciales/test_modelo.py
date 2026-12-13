@@ -161,3 +161,111 @@ def test_contrato_generar_respuesta_devuelve_texto_y_diccionario(monkeypatch):
     assert len(resultado) == 2
     assert isinstance(resultado[0], str)
     assert isinstance(resultado[1], dict)
+
+
+def test_generar_respuesta_rechaza_documentos_bajo_umbral(monkeypatch):
+    documento = Document(
+        page_content="Información que no responde la consulta.",
+        metadata={"fuente": "documento_irrelevante.pdf"}
+    )
+
+    monkeypatch.setattr(
+        recuperacion_rag,
+        "recuperar_documentos_con_puntajes",
+        lambda pregunta, k=2: [(documento, 0.30)]
+    )
+
+    def modelo_no_debe_ejecutarse(**kwargs):
+        raise AssertionError(
+            "Gemini no debería ejecutarse con documentos irrelevantes."
+        )
+
+    monkeypatch.setattr(
+        recuperacion_rag,
+        "consultar_modelo",
+        modelo_no_debe_ejecutarse
+    )
+
+    respuesta, fuentes = recuperacion_rag.generar_respuesta(
+        "¿Cuál es mi EBITDA?"
+    )
+
+    assert "No encontré información suficientemente relevante" in respuesta
+    assert fuentes == {}
+
+
+def test_generar_respuesta_excluye_documentos_bajo_umbral(monkeypatch):
+    documento_relevante = Document(
+        page_content="El EBITDA representa el resultado antes de intereses, impuestos, depreciaciones y amortizaciones.",
+        metadata={"fuente": "ebitda.pdf"}
+    )
+
+    documento_irrelevante = Document(
+        page_content="Información sobre recetas de cocina.",
+        metadata={"fuente": "recetas.pdf"}
+    )
+
+    resultados = [
+        (documento_relevante, 0.85),
+        (documento_irrelevante, 0.30)
+    ]
+
+    monkeypatch.setattr(
+        recuperacion_rag,
+        "recuperar_documentos_con_puntajes",
+        lambda pregunta, k=2: resultados
+    )
+
+    def generar_simulado(**kwargs):
+        contexto = kwargs["pregunta"]
+
+        assert "EBITDA representa" in contexto
+        assert "recetas de cocina" not in contexto
+
+        return "El EBITDA representa un indicador financiero [1]."
+
+    monkeypatch.setattr(
+        recuperacion_rag,
+        "consultar_modelo",
+        generar_simulado
+    )
+
+    respuesta, fuentes = recuperacion_rag.generar_respuesta(
+        "¿Qué es el EBITDA?"
+    )
+
+    assert "EBITDA" in respuesta
+    assert fuentes == {1: "ebitda.pdf"}
+
+
+def test_regresion_no_debe_incluir_documentos_poco_relevantes(monkeypatch):
+    documento_poco_relevante = Document(
+        page_content="Información sobre recetas de cocina.",
+        metadata={"fuente": "recetas.pdf"}
+    )
+
+    monkeypatch.setattr(
+        recuperacion_rag,
+        "recuperar_documentos_con_puntajes",
+        lambda pregunta, k=2: [
+            (documento_poco_relevante, 0.30)
+        ]
+    )
+
+    def modelo_no_debe_ejecutarse(**kwargs):
+        raise AssertionError(
+            "No se deben enviar documentos poco relevantes al modelo."
+        )
+
+    monkeypatch.setattr(
+        recuperacion_rag,
+        "consultar_modelo",
+        modelo_no_debe_ejecutarse
+    )
+
+    respuesta, fuentes = recuperacion_rag.generar_respuesta(
+        "¿Cuál es mi EBITDA?"
+    )
+
+    assert "No encontré información suficientemente relevante" in respuesta
+    assert fuentes == {}

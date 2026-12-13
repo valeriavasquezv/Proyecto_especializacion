@@ -11,12 +11,14 @@ load_dotenv()
 PROMPT_TEMPLATE = """
 Responde la pregunta usando SOLO el contexto de abajo.
 
-Cita la fuente de cada afirmación con su nÃºmero entre corchetes,
+Integra toda la información relevante del contexto
+para responder preguntas que involucren varios datos o conceptos.
+
+Cita la fuente de cada afirmación con su número entre corchetes,
 por ejemplo [1].
 
 Si el contexto no alcanza para responder,
 dilo explícitamente en vez de inventar.
-
 CONTEXTO:
 {contexto}
 
@@ -158,7 +160,9 @@ def generar_respuesta(pregunta, k=2):
         )
 
     chunks = [
-        doc for doc, puntaje in resultados
+        doc
+        for doc, puntaje in resultados
+        if puntaje >= UMBRAL_RELEVANCIA
     ]
 
     chunks, descartados = filtrar_documentos_sospechosos(chunks)

@@ -1,0 +1,8 @@
+﻿# Bitácora de ajustes
+
+| Iteración | Qué falló | Palanca | Cambio | Antes | Después | Decisión |
+|---|---|---|---|---|---|---|
+| 1 | Se incorporaban documentos con baja relevancia cuando otro documento superaba el umbral. | Recuperación RAG | Filtrado individual con umbral 0.52. | La prueba de filtrado individual fallaba. | Prueba aprobada; 31/31 pruebas parciales y 12/12 escenarios repetibles. | Conservar |
+| 2 | El prompt no indicaba explícitamente integrar información de varios documentos. | Prompt | Se agregó una instrucción para integrar toda la información relevante del contexto. | La prueba de instrucción fallaba. | Prueba aprobada; 32/32 pruebas parciales y 12/12 escenarios repetibles. | Conservar, pendiente de validar respuestas reales de Gemini |
+| 3 | Un umbral demasiado bajo (0.10) permitió aceptar documentos poco relevantes. | Umbral de relevancia RAG | Se redujo temporalmente de 0.52 a 0.10 para evaluar el efecto. | La prueba de regresión pasó con 0.52. | Con 0.10 la prueba falló; restaurado 0.52, las 33 pruebas parciales aprobaron. | Descartar el cambio y conservar 0.52 |
+| 4 | No se habían probado consultas financieras formuladas con otras palabras ni consultas adicionales fuera de alcance. | Escenarios de control E2E | Se agregaron E-13 (rentabilidad formulada de otra manera) y E-14 (consulta meteorológica). | 12/12 escenarios aprobados. | 14/14 escenarios aprobados en ambas corridas; mismos resultados. | Conservar los controles; no modificar el código porque no se detectaron fallos. |
