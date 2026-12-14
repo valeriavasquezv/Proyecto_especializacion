@@ -1,5 +1,5 @@
 
-"""Verificador de integridad de la matriz - PymeCopilot AI."""
+"""Verificador de integridad de la matriz de pruebas de PymeCopilot AI."""
 
 import re
 import sys
@@ -8,101 +8,182 @@ from pathlib import Path
 from matriz_pruebas import MATRIZ
 from ejecutar_matriz import huella
 
-TIPOS_REQUERIDOS = {"valido", "invalido", "borde"}
+TIPOS = {"valido", "invalido", "borde"}
+CAMPOS = ("id", "tipo", "escenario", "peticion", "esperado", "cubre")
+MINIMO = 4
+
+FICHA = Path("docs/ficha_diseno_funcional.md")
+REGISTRO = Path("docs/matriz_pruebas.md")
+
+CODIGO = re.compile(r"\b(?:RF|RNF|CA)-\d{2}\b")
+HUELLA = re.compile(r"Huella de la matriz: ([0-9a-f]{12})")
+
+CLASIFICACIONES = {"defecto", "expectativa", "limitacion", "entorno"}
+MIN_DECISION = 20
 
 
-def verificar_estructura(matriz):
-    """Comprueba que la matriz tenga una estructura completa."""
-
-    errores = []
-    identificadores = []
-
-    if not matriz:
-        return ["La matriz está vacía."]
+def estructura(matriz):
+    """MAT-1: comprueba estructura, identificadores y tipos."""
+    problemas = []
+    vistos = set()
 
     for escenario in matriz:
-        identificador = escenario.get("id")
+        falta = [campo for campo in CAMPOS if campo not in escenario]
 
-        if not identificador:
-            errores.append("Hay un escenario sin identificador.")
-        else:
-            identificadores.append(identificador)
+        if falta:
+            problemas.append(
+                f"{escenario.get('id', '?')}: faltan {falta}"
+            )
+            continue
 
-        for campo in ("tipo", "escenario", "peticion", "esperado"):
-            if campo not in escenario:
-                errores.append(
-                    f"{identificador}: falta el campo {campo}."
-                )
+        identificador = escenario["id"]
 
-    if len(identificadores) != len(set(identificadores)):
-        errores.append("Existen identificadores duplicados.")
+        if identificador in vistos:
+            problemas.append(f"{identificador}: ID repetido")
+
+        vistos.add(identificador)
+
+        if escenario["tipo"] not in TIPOS:
+            problemas.append(
+                f"{identificador}: tipo inválido"
+            )
+
+    if len(matriz) < MINIMO:
+        problemas.append(
+            f"hay {len(matriz)}, se piden al menos {MINIMO}"
+        )
 
     tipos_presentes = {
-        escenario.get("tipo") for escenario in matriz
+        e["tipo"] for e in matriz if "tipo" in e
     }
 
-    faltantes = TIPOS_REQUERIDOS - tipos_presentes
+    faltantes = TIPOS - tipos_presentes
 
     if faltantes:
-        errores.append(
-            f"Faltan tipos de prueba: {', '.join(sorted(faltantes))}"
+        problemas.append(
+            f"faltan tipos {sorted(faltantes)}"
         )
 
-    return errores
+    if problemas:
+        return False, "; ".join(problemas)
+
+    return True, f"{len(matriz)} escenarios, los tres tipos"
 
 
-def verificar_registro(matriz, ruta_registro):
-    """Comprueba que el registro exista y corresponda a la matriz actual."""
+def esperado_verificable(matriz):
+    """MAT-2: comprueba que cada esperado incluya estado y contenido."""
+    problemas = []
 
-    errores = []
+    for escenario in matriz:
+        esperado = escenario.get("esperado", {})
+        identificador = escenario.get("id", "?")
 
-    if not ruta_registro.exists():
-        return ["No existe el registro de pruebas."]
+        if "estado" not in esperado:
+            problemas.append(f"{identificador}: sin estado")
 
-    contenido = ruta_registro.read_text(encoding="utf-8")
+        elif not (
+            esperado.get("contiene")
+            or "fuentes" in esperado
+        ):
+            problemas.append(
+                f"{identificador}: solo comprueba el estado"
+            )
 
-    coincidencia = re.search(
-        r"Huella de la matriz: ([a-f0-9]{12})",
-        contenido
+    if problemas:
+        return False, "; ".join(problemas)
+
+    return True, "estado y contenido en cada esperado"
+
+
+def trazabilidad(matriz):
+    """MAT-3: comprueba los códigos y requisitos imprescindibles."""
+    try:
+        ficha = FICHA.read_text(encoding="utf-8")
+    except OSError:
+        return False, f"no existe {FICHA}"
+
+    codigos_existentes = set(CODIGO.findall(ficha))
+    usados = set()
+    problemas = []
+
+    for escenario in matriz:
+        cubre = escenario.get("cubre", [])
+
+        if not cubre:
+            problemas.append(
+                f"{escenario.get('id', '?')}: no cubre requisitos"
+            )
+
+        for codigo in cubre:
+            usados.add(codigo)
+
+            if codigo not in codigos_existentes:
+                problemas.append(
+                    f"{escenario['id']}: {codigo} no existe en la ficha"
+                )
+
+    inicio = ficha.find("**Imprescindible:**")
+    fin = ficha.find("**Fuera del alcance", inicio)
+
+    if inicio == -1:
+        return False, "no se encontró la sección Imprescindible"
+
+    if fin == -1:
+        fin = len(ficha)
+
+    seccion = ficha[inicio:fin]
+    exigidos = set(CODIGO.findall(seccion))
+
+    sin_cobertura = sorted(exigidos - usados)
+
+    if sin_cobertura:
+        problemas.append(
+            f"imprescindibles sin escenario: {sin_cobertura}"
+        )
+
+    if problemas:
+        return False, "; ".join(problemas)
+
+    return True, (
+        f"{len(usados)} requisitos cubiertos; "
+        f"{len(exigidos)} imprescindibles protegidos"
     )
 
+
+def registro_vigente(matriz):
+    """MAT-4: compara la huella del registro con la matriz actual."""
+    try:
+        contenido = REGISTRO.read_text(encoding="utf-8")
+    except OSError:
+        return False, f"no existe {REGISTRO}"
+
+    coincidencia = HUELLA.search(contenido)
+
     if not coincidencia:
-        errores.append(
-            "El registro no contiene una huella válida."
-        )
-        return errores
+        return False, "el registro no contiene una huella válida"
 
-    huella_registrada = coincidencia.group(1)
-    huella_actual = huella(matriz)
+    registrada = coincidencia.group(1)
+    actual = huella(matriz)
 
-    if huella_registrada != huella_actual:
-        errores.append(
-            "La huella del registro no coincide con la matriz actual."
+    if registrada != actual:
+        return False, (
+            f"huella registrada {registrada}; "
+            f"huella actual {actual}"
         )
 
-    return errores
+    return True, f"registro vigente: {actual}"
 
 
-CLASIFICACIONES = {
-    "defecto",
-    "expectativa",
-    "limitacion",
-    "entorno",
-}
+def leer_filas_registro():
+    """Lee las filas de escenarios del registro Markdown."""
+    try:
+        lineas = REGISTRO.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
 
+    filas = []
 
-def verificar_fallas_documentadas(ruta_registro):
-    """Comprueba que las pruebas fallidas tengan una clasificación."""
-
-    errores = []
-
-    if not ruta_registro.exists():
-        return ["No existe el registro para revisar las fallas."]
-
-    contenido = ruta_registro.read_text(encoding="utf-8")
-
-    for linea in contenido.splitlines():
-
+    for linea in lineas:
         if not linea.startswith("| PC-"):
             continue
 
@@ -111,70 +192,104 @@ def verificar_fallas_documentadas(ruta_registro):
             for columna in linea.strip("|").split("|")
         ]
 
-        if len(columnas) < 7:
-            errores.append(
-                "Existe una fila de prueba con formato incorrecto."
-            )
+        filas.append(columnas)
+
+    return filas
+
+def clasificadas():
+    filas = leer_filas_registro()
+
+    if not filas:
+        return False, "no hay escenarios registrados"
+
+    problemas = []
+
+    for columnas in filas:
+        if len(columnas) < 9:
+            problemas.append("registro incompleto")
             continue
 
         identificador = columnas[0]
-        resultado = columnas[5]
-        hallazgo = columnas[6]
+        resultado = columnas[7]
+        hallazgo = columnas[8]
 
         if resultado == "FALLA":
-            clasificacion = hallazgo.split(":", 1)[0].strip()
-
-            if clasificacion not in CLASIFICACIONES:
-                errores.append(
-                    f"{identificador}: falla sin clasificación válida."
+            if not hallazgo.startswith("limitacion:"):
+                problemas.append(
+                    f"{identificador}: falla abierta o mal clasificada"
                 )
+            else:
+                decision = hallazgo.split(":", 1)[1].strip()
+                if len(decision) < MIN_DECISION:
+                    problemas.append(
+                        f"{identificador}: decisión demasiado breve"
+                    )
 
-            elif not hallazgo.split(":", 1)[1].strip():
-                errores.append(
-                    f"{identificador}: falta explicar el hallazgo."
-                )
+    if problemas:
+        return False, "; ".join(problemas)
 
-    return errores
+    return True, "fallas clasificadas correctamente"
 
+def sin_errores_5xx():
+    filas = leer_filas_registro()
+
+    if not filas:
+        return False, "no hay escenarios registrados"
+
+    problemas = []
+
+    for columnas in filas:
+        if len(columnas) < 9:
+            problemas.append("registro incompleto")
+            continue
+
+        identificador = columnas[0]
+        estado_real = columnas[6]
+
+        try:
+            codigo = int(estado_real)
+        except ValueError:
+            continue
+
+        if 500 <= codigo <= 599:
+            problemas.append(
+                f"{identificador}: respuesta HTTP {codigo}"
+            )
+
+    if problemas:
+        return False, "; ".join(problemas)
+
+    return True, "ningún escenario produjo una respuesta HTTP 5xx"
 
 def main():
-    """Ejecuta todas las verificaciones de integridad."""
+    """Ejecuta las seis comprobaciones del Bloque 42."""
+    comprobaciones = [
+        ("MAT-1", "estructura", estructura(MATRIZ)),
+        ("MAT-2", "esperado verificable", esperado_verificable(MATRIZ)),
+        ("MAT-3", "trazabilidad", trazabilidad(MATRIZ)),
+        ("MAT-4", "registro vigente", registro_vigente(MATRIZ)),
+        ("MAT-5", "fallas clasificadas", clasificadas()),
+        ("MAT-6", "sin errores 5xx", sin_errores_5xx()),
+    ]
 
-    ruta_registro = Path("docs") / "matriz_pruebas.md"
-
-    verificaciones = {
-        "Estructura de la matriz": verificar_estructura(MATRIZ),
-        "Vigencia del registro": verificar_registro(
-            MATRIZ, ruta_registro
-        ),
-        "Clasificación de fallas": verificar_fallas_documentadas(
-            ruta_registro
-        ),
-    }
-
-    total_errores = 0
+    cumplidas = 0
 
     print("\n=== VERIFICADOR DE MATRIZ ===\n")
 
-    for nombre, errores in verificaciones.items():
+    for codigo, nombre, (ok, evidencia) in comprobaciones:
+        marca = "PASA" if ok else "FALLA"
+        print(f"{marca} {codigo} {nombre} -> {evidencia}")
 
-        if errores:
-            print(f"[FALLA] {nombre}")
+        if ok:
+            cumplidas += 1
 
-            for error in errores:
-                print(f"  - {error}")
+    print(
+        f"\n{cumplidas} de {len(comprobaciones)} "
+        "comprobaciones cumplidas"
+    )
 
-            total_errores += len(errores)
+    return 0 if cumplidas == len(comprobaciones) else 1
 
-        else:
-            print(f"[PASA] {nombre}")
-
-    if total_errores:
-        print(f"\nVerificación terminada: {total_errores} error(es).")
-        return 1
-
-    print("\nVerificación terminada: todas las comprobaciones aprobadas.")
-    return 0
 
 if __name__ == "__main__":
     sys.exit(main())

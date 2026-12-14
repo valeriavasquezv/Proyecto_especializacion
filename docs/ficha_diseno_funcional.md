@@ -1,66 +1,118 @@
 # Ficha de Diseño Funcional
 
 ## 1. Problema de negocio
-Los propietarios de micro y pequeñas empresas, como peluquerías, minimarkets,fruterías y otros negocios de barrio, muchas veces no cuentan con conocimientos técnicos en administración y finanzas. Esto dificulta que calculen correctamente sus precios de venta, consideren todos sus costos y gastos y conozcan la rentabilidad real de sus negocios. Como consecuencia, pueden mantener precios que no cubren adecuadamente sus costos y obtener ganancias inferiores a las esperadas, incluso cuando tienen un alto volumen de ventas. Se espera que los propietarios puedan utilizar sus propios datos para tomar decisiones informadas, gestionar mejor sus recursos y generar ganancias sostenibles.
+
+Los propietarios de micro y pequeñas empresas, como peluquerías, minimarkets, fruterías y otros negocios de barrio, muchas veces no cuentan con conocimientos técnicos en administración y finanzas. Esto dificulta que calculen correctamente sus precios de venta, consideren todos sus costos y gastos y conozcan la rentabilidad real de sus negocios.
+
+Como consecuencia, pueden mantener precios que no cubren adecuadamente sus costos y obtener ganancias inferiores a las esperadas, incluso cuando tienen un alto volumen de ventas.
+
+PymeCopilot AI busca facilitar la comprensión y el análisis de información financiera mediante un asistente basado en inteligencia artificial, herramientas de cálculo financiero y mecanismos de supervisión humana.
 
 ## 2. Requerimientos y alcance (MVP)
-### Requerimientos funcionales
-- RF-01: Recibir datos financieros de una empresa mediante un endpoint de la API.
-- RF-02: Calcular utilidad, margen de ganancia y punto de equilibrio en unidades y pesos chilenos (CLP), utilizando los ingresos, costos fijos, costos variables y precio de venta proporcionados.
-- RF-03: Recuperar información financiera relevante desde documentos mediante un sistema RAG.
-- RF-04: Analizar los indicadores financieros calculados y generar recomendaciones utilizando inteligencia artificial, considerando la información recuperada.
-- RF-05: Ejecutar el servicio dentro de un contenedor Docker.
-- RF-06: Identificar alertas relacionadas con problemas de rentabilidad y gastos.
-- RF-07: Generar informes financieros descargables.
-- RF-08: Conectar con sistemas contables externos para obtener información financiera.
 
-### Requerimientos no funcionales
-- RNF-01: El endpoint de consulta debe responder en menos de 5 segundos en al menos 9 de cada 10 solicitudes de prueba, utilizando respuestas simuladas del modelo para medir el rendimiento de la API sin depender de la latencia externa de Gemini. Se comprobará ejecutando 10 solicitudes y registrando sus tiempos de respuesta.
+### 2.1 Requerimientos funcionales
 
-- RNF-02: La clave de acceso a Gemini debe almacenarse mediante variables de entorno y no quedar expuesta en el código fuente ni en los registros de ejecución. Se comprobará revisando el repositorio y los registros generados durante 10 consultas de prueba, verificando que ninguno contenga la clave completa.
+- **RF-01:** Recibir consultas financieras de los usuarios mediante un endpoint de la API REST, utilizando un identificador de sesión y una pregunta de hasta 500 caracteres.
 
-### Alcance
+- **RF-02:** Calcular indicadores financieros básicos mediante una herramienta especializada, utilizando ingresos, costos y gastos proporcionados por el usuario. Los indicadores incluyen utilidad, margen de utilidad, porcentaje de costos sobre ingresos y porcentaje de gastos sobre ingresos.
 
-Imprescindible: RF-01, RF-02, RF-03, RF-04, RF-05.
+- **RF-03:** Consultar y proporcionar explicaciones de conceptos financieros disponibles en la base de conocimientos del sistema, incluyendo liquidez, EBITDA, capital de trabajo, punto de equilibrio y margen de utilidad.
 
-Deseable: RF-06.
+- **RF-04:** Utilizar un agente de inteligencia artificial para interpretar consultas financieras, seleccionar las herramientas disponibles y entregar respuestas comprensibles. Los cálculos financieros deben pasar por un mecanismo de aprobación humana antes de ejecutarse.
 
-Fuera de alcance: RF-07 (no cabe en el presupuesto disponible para el MVP), RF-08 (requiere conexión con sistemas y datos reales).
+- **RF-05:** Ejecutar la API y la interfaz de usuario mediante contenedores Docker, permitiendo la comunicación entre ambos servicios.
+
+- **RF-06:** Mantener el contexto de las conversaciones mediante un identificador de sesión, permitiendo continuar una interacción financiera.
+
+### 2.2 Requerimientos no funcionales
+
+- **RNF-01:** El endpoint de consulta debe responder en menos de 5 segundos en al menos 9 de cada 10 solicitudes de prueba, utilizando respuestas simuladas del modelo para medir el rendimiento de la API sin depender de la latencia externa de Gemini.
+
+- **RNF-02:** La clave de acceso a Gemini debe almacenarse mediante variables de entorno y no quedar expuesta en el código fuente ni en los registros de ejecución.
+
+### 2.3 Alcance
+
+**Imprescindible:**
+- RF-01: recepción de consultas financieras.
+- RF-02: cálculo de indicadores financieros.
+- RF-03: consulta de conceptos financieros.
+- RF-04: agente de IA y aprobación humana.
+- RF-05: ejecución mediante Docker.
+- RF-06: continuidad de conversaciones por sesión.
+
+**Fuera del alcance del MVP actual:**
+- Cálculo del punto de equilibrio como herramienta automatizada.
+- Integración del módulo RAG con el agente supervisado.
+- Generación de alertas automáticas de rentabilidad y gastos.
+- Generación de informes financieros descargables.
+- Integración con sistemas contables externos.
+
+**Nota sobre RAG:** El proyecto cuenta con un módulo independiente de recuperación documental utilizando Chroma, embeddings y filtrado de información. Sin embargo, todavía no se encuentra integrado como herramienta del agente supervisado, por lo que no se considera una funcionalidad integrada del MVP.
 
 ## 3. Arquitectura de la solución
-Modelo: Se utilizará Gemini mediante API para interpretar las consultas y generar respuestas financieras, utilizando una clave almacenada en el archivo .env.
 
-Vector store: Se utilizará Chroma persistido en la carpeta vectorstore/ para almacenar y recuperar fragmentos de documentos financieros previamente indexados.
+**Modelo de inteligencia artificial:** Se utiliza Gemini mediante API para interpretar consultas financieras y coordinar el uso de herramientas. También se dispone de un modelo simulado para ejecutar pruebas sin depender de servicios externos.
 
-Orquestación: Se utilizará LangChain mediante un agente basado en llamadas a herramientas (tool calling), que coordinará el modelo Gemini con las herramientas de cálculo de indicadores financieros y recuperación de información mediante RAG.
+**Agente supervisado:** Se utiliza LangChain y LangGraph para construir un agente que puede utilizar herramientas financieras y gestionar aprobaciones humanas mediante Human-in-the-Loop (HITL).
 
-Exposición: Se utilizará FastAPI mediante un endpoint de consulta para recibir las solicitudes financieras de los usuarios y entregar las respuestas generadas por el agente.
+**Herramientas financieras:** Se dispone de una herramienta para calcular utilidad, margen de utilidad y porcentajes de costos y gastos, además de una herramienta para consultar definiciones financieras mediante un diccionario de conceptos.
 
-Empaquetado: Se utilizará Docker para ejecutar el servicio dentro de un contenedor, manteniendo la carpeta vectorstore/ como volumen persistente y suministrando las claves mediante variables de entorno.
+**Memoria:** Se utiliza un mecanismo de persistencia en memoria para mantener el contexto de las conversaciones asociadas a cada sesión.
 
-Diagrama: docs/diagrama_arquitectura.png
+**RAG:** Se dispone de un módulo independiente basado en Chroma y Google Generative AI Embeddings para recuperar información desde documentos financieros, evaluar relevancia, filtrar contenido sospechoso y generar respuestas con referencias a las fuentes.
+
+**Exposición:** Se utiliza FastAPI para recibir consultas financieras, procesarlas mediante el agente supervisado y entregar respuestas estructuradas.
+
+**Interfaz:** Se dispone de una interfaz independiente que se comunica con la API mediante la dirección interna `http://api:8000`.
+
+**Empaquetado:** Se utiliza Docker Compose para ejecutar los servicios de API e interfaz en contenedores separados, con configuración mediante variables de entorno.
+
+**Diagrama:** `docs/diagrama_arquitectura.png`
 
 ## 4. Criterios de aceptación
-## 4. Criterios de aceptación
-- CA-01 (RF-01): Al enviar mediante el endpoint financiero ingresos de $800.000 CLP, costos fijos de $200.000 CLP, costos variables de $300.000 CLP y precio de venta de $10.000 CLP por unidad, el servicio responde con código HTTP 200 y un JSON que confirma la recepción de los cuatro valores.
-- CA-02 (RF-02): Al ingresar ingresos de $800.000 CLP, costos fijos de $200.000 CLP y costos variables de $300.000 CLP, el sistema calcula una utilidad de $300.000 CLP.
-- CA-03 (RF-02): Para los mismos datos de prueba de CA-02, el sistema calcula un margen de ganancia del 37,5 % sobre los ingresos.
-- CA-04 (RF-02): Para los mismos datos de prueba, considerando costos fijos de $200.000 CLP, un precio de venta de $10.000 CLP por unidad y un costo variable unitario de $3.750 CLP (80 unidades y $300.000 CLP de costos variables totales), el sistema calcula un punto de equilibrio de 32 unidades, equivalente a $320.000 CLP en ventas.
-- CA-05 (RF-03): Al consultar el concepto financiero "margen de ganancia", incluido en al menos un documento indexado de prueba, el sistema recupera al menos un fragmento pertinente e identifica el nombre del documento del que obtuvo la información.
-- CA-06 (RF-04): Al analizar un negocio con ingresos de $800.000 CLP, costos fijos de $200.000 CLP y costos variables de $300.000 CLP, junto con información financiera recuperada desde los documentos indexados, el sistema interpreta la utilidad de $300.000 CLP y el margen de 37,5 %, y entrega al menos una recomendación que identifica uno de esos indicadores y justifica su propuesta con los resultados.
-- CA-07 (RF-05): Al iniciar el servicio mediante Docker y enviar al endpoint financiero los datos de prueba de CA-01, el contenedor permanece en ejecución y el endpoint responde con código HTTP 200 y una respuesta JSON válida.
-- CA-08 (RNF-01): Al ejecutar 10 consultas de prueba al endpoint financiero con respuestas de Gemini simuladas, al menos 9 reciben respuesta en menos de 5 segundos cada una.
-- CA-09 (RNF-02): Tras ejecutar 10 consultas de prueba, la clave de Gemini no aparece completa en ningún archivo del código fuente ni en ninguna línea de los registros generados por el servicio.
-- CA-10 (RF-03): Al consultar el concepto financiero "depreciación de maquinaria especializada", siempre que no esté incluido en los documentos indexados de prueba y no se recupere información pertinente, el sistema informa que no dispone de información suficiente y no presenta una fuente inexistente como respaldo.
-- CA-11 (RF-06): Al analizar un negocio de prueba cuyo margen de ganancia sea del 8 %, cuando el umbral de alerta configurado sea del 10 %, el sistema identifica la rentabilidad inferior al umbral y genera una alerta que señala el margen como indicador involucrado.
+
+- **CA-01 (RF-01):** Al enviar una consulta financiera válida mediante `POST /consultas`, incluyendo un `session_id` y una pregunta no vacía de hasta 500 caracteres, la API procesa la solicitud y devuelve una respuesta JSON con el identificador de sesión y un estado de procesamiento.
+
+- **CA-02 (RF-01):** Al enviar una solicitud sin el campo `pregunta` o con una pregunta vacía, la API rechaza la solicitud con código HTTP 422.
+
+- **CA-03 (RF-01):** Al enviar una pregunta de exactamente 500 caracteres, la API acepta la longitud máxima establecida en el contrato de entrada.
+
+- **CA-04 (RF-02):** Al utilizar ingresos de $800.000 CLP, costos de $300.000 CLP y gastos de $200.000 CLP, la herramienta calcula una utilidad de $300.000 CLP.
+
+- **CA-05 (RF-02):** Para los mismos datos de CA-04, la herramienta calcula un margen de utilidad de 37,5 %, un porcentaje de costos de 37,5 % y un porcentaje de gastos de 25 %.
+
+- **CA-06 (RF-03):** Al consultar el concepto financiero "margen de utilidad", el agente puede utilizar la herramienta de consulta de conceptos y entregar su definición disponible en la base de conocimientos.
+
+- **CA-07 (RF-04):** Cuando el agente solicita ejecutar la herramienta de cálculo financiero, la API devuelve el estado `pendiente_aprobacion` antes de presentar el cálculo como resultado aprobado.
+
+- **CA-08 (RF-04):** Al aprobar una operación mediante `POST /consultas/{session_id}/decision`, el agente reanuda el procesamiento y entrega la respuesta correspondiente.
+
+- **CA-09 (RF-04):** Al rechazar una operación mediante el endpoint de decisión, el sistema devuelve el estado `rechazado` y no presenta el cálculo como un resultado aprobado.
+
+- **CA-10 (RF-05):** Al iniciar los servicios mediante Docker Compose, la API debe permanecer disponible y responder correctamente a una solicitud `GET /salud` con código HTTP 200.
+
+- **CA-11 (RF-05):** La interfaz debe poder comunicarse con la API utilizando la dirección interna `http://api:8000`.
+
+- **CA-12 (RF-06):** Al realizar dos consultas con el mismo identificador de sesión, el sistema debe utilizar el mismo contexto de conversación durante la interacción.
+
+- **CA-13 (RNF-01):** Al ejecutar 10 consultas de prueba al endpoint utilizando respuestas simuladas, al menos 9 deben responder en menos de 5 segundos cada una.
+
+- **CA-14 (RNF-02):** La clave de Gemini no debe aparecer completa en el código fuente ni en los registros generados durante las pruebas.
 
 ## 5. Plan de construcción por hitos
-Horas disponibles: 30 h
-Margen de imprevistos: 6 h
 
-- H1 (2 h): Implementar el endpoint de FastAPI para recibir los datos financieros del negocio. Cubre: RF-01. Se comprueba con: CA-01.
-- H2 (2 h): Implementar los cálculos de utilidad, margen y punto de equilibrio en unidades y CLP. Cubre: RF-02. Se comprueba con: CA-02, CA-03 y CA-04.
-- H3 (2 h): Implementar la recuperación de información financiera desde los documentos indexados mediante RAG. Cubre: RF-03. Se comprueba con: CA-05 y CA-10.
-- H4 (5 h): Integrar el análisis financiero con Gemini y las herramientas del sistema para generar recomendaciones e identificar alertas de rentabilidad y gastos. Cubre: RF-04, RF-06. Se comprueba con: CA-06 y CA-11.
-- H5 (3 h): Empaquetar el servicio en Docker y comprobar que el endpoint responde desde el contenedor. Cubre: RF-05. Se comprueba con: CA-07.
-- H6 (9 h): Ejecutar pruebas funcionales y no funcionales, revisar la seguridad de las credenciales, completar la documentación y preparar la defensa del proyecto. Cubre: RF-01, RF-02, RF-03, RF-04, RF-05, RF-06, RNF-01, RNF-02. Se comprueba con: CA-01, CA-02, CA-03, CA-04, CA-05, CA-06, CA-07, CA-08, CA-09, CA-10, CA-11.
+Horas disponibles: 30 h.
+
+Margen de imprevistos: 6 h.
+
+- **H1 (2 h):** Implementar y validar el endpoint de FastAPI para recibir consultas financieras. Cubre RF-01. Se comprueba con CA-01, CA-02 y CA-03.
+
+- **H2 (2 h):** Implementar y validar los cálculos de utilidad, margen y porcentajes de costos y gastos. Cubre RF-02. Se comprueba con CA-04 y CA-05.
+
+- **H3 (2 h):** Implementar la consulta de conceptos financieros disponibles. Cubre RF-03. Se comprueba con CA-06.
+
+- **H4 (5 h):** Construir el agente supervisado, integrar las herramientas financieras y gestionar las aprobaciones humanas. Cubre RF-04. Se comprueba con CA-07, CA-08 y CA-09.
+
+- **H5 (3 h):** Empaquetar la API y la interfaz mediante Docker Compose. Cubre RF-05. Se comprueba con CA-10 y CA-11.
+
+- **H6 (9 h):** Validar la continuidad de las conversaciones, ejecutar pruebas funcionales y no funcionales, revisar la seguridad de las credenciales, completar la documentación y preparar la defensa. Cubre RF-06, RNF-01 y RNF-02. Se comprueba con CA-12, CA-13 y CA-14.
