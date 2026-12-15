@@ -1,230 +1,220 @@
 # PymeCopilot AI
 
-Agente inteligente para la gestión financiera empresarial.
+Asistente inteligente para el análisis y la gestión financiera de micro y pequeñas empresas (PYMEs).
 
-PymeCopilot AI es un prototipo de asistente financiero empresarial desarrollado como proyecto integrador de la Especialización en Desarrollo con IA Generativa de Accenture.
+**Proyecto:** Especialización en Inteligencia Artificial – Skillnest / Accenture
+**Estado:** Prototipo funcional (MVP)
+**Lenguaje principal:** Python
 
-Utiliza Python, Google Gemini y herramientas financieras deterministas para interpretar consultas, calcular indicadores y entregar explicaciones que apoyen la toma de decisiones en PYMEs.
+---
 
-## Requisitos
+## 1. Descripción del proyecto
 
-Para ejecutar el proyecto mediante Docker Compose necesitas:
+PymeCopilot AI es un asistente de inteligencia artificial orientado a facilitar el análisis y la comprensión de información financiera de micro y pequeñas empresas.
 
-- Docker Desktop instalado y en ejecución.
-- Docker Compose. Puedes comprobarlo con `docker compose version`.
-- Git, para clonar el repositorio.
-- Conexión a internet para descargar las imágenes base y construir los servicios.
-- Los puertos `8000` y `8080` disponibles en tu equipo.
+El sistema permite realizar consultas financieras mediante lenguaje natural, calcular indicadores financieros básicos y consultar conceptos financieros.
+
+Su arquitectura combina un agente de inteligencia artificial, herramientas especializadas de cálculo, mecanismos de supervisión humana y una API REST.
+
+El proyecto también cuenta con un módulo independiente de recuperación de información documental (RAG), que todavía no está integrado al agente supervisado.
+
+### Objetivo
+
+Facilitar el acceso a información financiera comprensible para apoyar la toma de decisiones de pequeños negocios.
+
+### Funcionalidades implementadas
+
+- Recepción de consultas financieras mediante una API REST.
+- Cálculo de utilidad, margen de utilidad y proporciones de costos y gastos.
+- Consulta de conceptos financieros.
+- Agente de IA que selecciona las herramientas disponibles.
+- Supervisión humana antes de ejecutar cálculos financieros.
+- Continuidad de conversaciones mediante identificadores de sesión.
+- Protección frente a instrucciones sospechosas.
+- Registro de trazabilidad de las interacciones.
+- Interfaz web para realizar consultas y gestionar aprobaciones.
+- Ejecución de API e interfaz mediante Docker Compose.
+
+---
+
+## 2. Arquitectura del sistema
+
+El proyecto está organizado en dos servicios principales:
+
+### API (`api`)
+
+- Desarrollada con FastAPI.
+- Recibe las consultas financieras.
+- Coordina la ejecución del agente supervisado.
+- Se comunica con Gemini cuando existe una clave configurada.
+- Expone los endpoints de consulta y aprobación.
+
+### Interfaz (`interfaz`)
+
+- Aplicación web desarrollada con FastAPI.
+- Presenta una interfaz HTML para ingresar consultas.
+- Permite visualizar solicitudes de aprobación.
+- Permite aprobar o rechazar operaciones desde la página web.
+- Se comunica con la API mediante la dirección interna `http://api:8000`.
+
+### Agente supervisado
+
+- Construido utilizando LangChain y LangGraph.
+- Utiliza Gemini como modelo de lenguaje.
+- Puede emplear un modelo simulado para pruebas.
+- Dispone de herramientas de cálculo y consulta de conceptos.
+- Incorpora Human-in-the-Loop para solicitar aprobación antes de ejecutar cálculos financieros.
+
+### Módulo RAG
+
+- Utiliza Chroma y embeddings de Google Generative AI.
+- Permite recuperar información desde documentos financieros.
+- Incluye mecanismos de filtrado y evaluación de relevancia.
+- Actualmente funciona como módulo independiente y no como herramienta integrada al agente supervisado.
+
+### Infraestructura
+
+Docker Compose administra los dos servicios mediante contenedores independientes.
+
+---
+
+## 3. Tecnologías utilizadas
+
+| Tecnología | Uso |
+|---|---|
+| Python 3.13 | API principal |
+| Python 3.11 | Interfaz |
+| FastAPI | Desarrollo de servicios web |
+| Uvicorn | Servidor ASGI |
+| Gemini API | Modelo de inteligencia artificial |
+| LangChain | Integración del modelo y herramientas |
+| LangGraph | Orquestación y supervisión del agente |
+| ChromaDB | Almacenamiento vectorial del módulo RAG |
+| Pydantic | Validación de datos |
+| Docker | Contenedorización |
+| Docker Compose | Orquestación de servicios |
+| Pytest | Pruebas automatizadas |
+| NumPy | Operaciones numéricas |
+| ONNX Runtime | Ejecución de modelos compatibles |
+
+---
+
+## 4. Requisitos
+
+Para ejecutar el proyecto mediante Docker se necesita:
+
+- Git.
+- Docker Desktop.
+- Docker Compose.
+- Conexión a Internet.
+- Puerto 8000 disponible.
+- Puerto 8080 disponible.
 
 No es necesario instalar Python localmente para ejecutar los servicios mediante Docker.
 
-Para ejecutar los verificadores del proyecto desde tu equipo, necesitas Python y las dependencias correspondientes.
+Para ejecutar las pruebas y herramientas de validación desde el entorno local se necesita Python compatible con las dependencias del proyecto.
 
-## Configuración
+---
 
-### 1. Clonar el repositorio
+## 5. Instalación
+
+### 5.1 Clonar el repositorio
 
 ```powershell
 git clone https://github.com/valeriavasquezv/Proyecto_especializacion.git
+```
+
+Ingresar al directorio:
+
+```powershell
 cd Proyecto_especializacion
 ```
 
-### 2. Crear el archivo de configuración
+### 5.2 Crear el archivo de configuración
 
-Copia el archivo de ejemplo:
+Copiar el archivo de ejemplo:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-El archivo `.env` contiene las variables de configuración utilizadas por Docker Compose.
+Editar `.env` y completar las variables necesarias.
 
-Las variables son:
+**Importante:** el archivo `.env` contiene configuración local y no debe subirse al repositorio.
 
-- **GEMINI_API_KEY** (secreto): clave de acceso a Google Gemini API. Se obtiene desde [Google AI Studio](https://aistudio.google.com/app/apikey). Es opcional para iniciar los servicios, pero necesaria para realizar consultas que utilizan el modelo Gemini.
-- **ENTORNO** (configuración): identifica el entorno de ejecución. Su valor predeterminado es `desarrollo`.
+---
 
-Si no configuras `GEMINI_API_KEY`, la API puede iniciar normalmente, pero las consultas que requieren Gemini responderán con HTTP 503 indicando que el modelo no está configurado.
+## 6. Configuración
 
-El archivo `.env` contiene información privada y no debe publicarse ni subirse al repositorio. El archivo `.env.example` sirve como referencia y no contiene credenciales reales.
+El proyecto utiliza variables de entorno para configurar el comportamiento de los servicios.
 
-### 3. Arquitectura de servicios
+| Variable | Descripción | Valor predeterminado |
+|---|---|---|
+| `GEMINI_API_KEY` | Clave de acceso a Gemini API. | Vacío |
+| `ENTORNO` | Entorno de ejecución. | `desarrollo` |
+| `MODELO_SIMULADO` | Permite utilizar el modelo simulado. | `false` |
 
-El proyecto utiliza dos servicios:
+### Ejemplo de configuración
 
-- **api:** ejecuta la API desarrollada con FastAPI y contiene la lógica del agente financiero.
-- **interfaz:** proporciona una interfaz web básica y se comunica con la API mediante la dirección interna `http://api:8000`.
+```env
+GEMINI_API_KEY=
+ENTORNO=desarrollo
+MODELO_SIMULADO=false
+```
 
-Docker Compose administra la red interna, las variables de entorno, los puertos y el orden de arranque de los servicios.
+### Configuración del modelo
 
-## Cómo arrancar
+- Si `MODELO_SIMULADO=true`, se utiliza el modelo simulado.
+- Si existe una clave Gemini válida y el modelo simulado está desactivado, se utiliza Gemini.
+- Si no existe una clave configurada y el modelo simulado está desactivado, el servicio inicia sin un ejecutor disponible y las consultas responden con HTTP 503.
 
-Desde la carpeta raíz del proyecto, ejecuta:
+Para utilizar las consultas con Gemini es necesario configurar `GEMINI_API_KEY`.
+
+---
+
+## 7. Ejecución del proyecto
+
+Desde el directorio principal del repositorio, ejecutar:
+
+### 7.1 Construir e iniciar los servicios
 
 ```powershell
 docker compose up -d --build
 ```
 
-Este comando construye las imágenes y levanta los dos servicios en segundo plano.
+Este comando construye las imágenes e inicia los contenedores en segundo plano.
 
-Para comprobar el estado de los contenedores:
-
-```powershell
-docker compose ps
-```
-
-Los servicios deben aparecer en ejecución. La API debe mostrar el estado `healthy`.
-
-### Direcciones disponibles
-
-- **Interfaz web:** http://localhost:8080
-- **API:** http://localhost:8000
-- **Documentación interactiva de la API:** http://localhost:8000/docs
-- **Estado de salud de la API:** http://localhost:8000/salud
-- **Estado de la interfaz:** http://localhost:8080/salud
-
-## Cómo comprobar que funciona
-
-Realiza las siguientes comprobaciones después de iniciar los servicios.
-
-### 1. Verificar el estado de los contenedores
+### 7.2 Comprobar el estado
 
 ```powershell
 docker compose ps
 ```
 
-La salida debe mostrar los servicios `api` e `interfaz` activos. La API debe aparecer como `healthy`.
+### 7.3 Acceder a la aplicación
 
-### 2. Comprobar la API
+| Servicio | Dirección |
+|---|---|
+| Interfaz web | http://localhost:8080 |
+| API | http://localhost:8000 |
+| Documentación interactiva de la API | http://localhost:8000/docs |
+| Estado de la API | http://localhost:8000/salud |
 
-Abre en el navegador:
-
-http://localhost:8000/salud
-
-La respuesta debe mostrar el estado de la API, el entorno de ejecución y el estado de configuración del modelo.
-
-Si Gemini no está configurado, aparecerá:
-
-```json
-{
-  "estado": "ok",
-  "entorno": "desarrollo",
-  "modelo": "sin clave"
-}
-```
-
-### 3. Comprobar la interfaz
-
-Abre:
-
-http://localhost:8080
-
-Debe aparecer la página de PymeCopilot AI con el campo para escribir una consulta financiera.
-
-También puedes comprobar el estado de la interfaz desde:
-
-http://localhost:8080/salud
-
-### 4. Comprobar la comunicación entre servicios
-
-Cuando Gemini no está configurado, una consulta financiera puede responder con HTTP 503 y el mensaje que indica que falta `GEMINI_API_KEY`.
-
-Esta respuesta es esperada: significa que la API recibió la solicitud, pero no puede ejecutar una consulta que requiere el modelo.
-
-### 5. Ejecutar los verificadores
-
-Desde la raíz del repositorio, con el entorno Python correspondiente y las dependencias instaladas, puedes ejecutar:
-
-Verificar los Dockerfiles:
-
-```powershell
-python verificar_dockerfile.py
-python verificar_dockerfile.py interfaz/Dockerfile
-```
-
-Comprobar que no existan secretos:
-
-```powershell
-python buscar_secretos.py pymecopilot-ai/api:0.3
-```
-
-Verificar la composición completa:
-
-```powershell
-python verificar_stack.py
-```
-
-El verificador de la composición ejecuta siete comprobaciones sobre la configuración, el arranque, el estado de los servicios, la comunicación entre la interfaz y la API, los casos de prueba y el apagado limpio.
-
-El resultado esperado es:
-
-`7 de 7 comprobaciones cumplidas`
-
-Cuando Gemini no está configurado, los casos V-02 y V-03 se omiten porque requieren acceso al modelo.
-
-## Cómo detener
-
-Para detener y eliminar los contenedores y la red creados por Docker Compose, ejecuta desde la carpeta raíz:
+### 7.4 Detener los servicios
 
 ```powershell
 docker compose down
 ```
 
-Este comando no elimina el código fuente, los archivos de configuración ni las imágenes construidas.
-
-## Problemas frecuentes
-
-- **Error `port is already allocated`:** significa que otro proceso o contenedor está utilizando el puerto `8000` o `8080`. Comprueba los puertos ocupados y detén el servicio que genera el conflicto, o modifica el puerto publicado en `compose.yaml` y actualiza las direcciones correspondientes de esta documentación.
-
-- **La API muestra `modelo: sin clave`:** significa que no se configuró `GEMINI_API_KEY` en `.env`. Es normal si todavía no se desea conectar Gemini. Para habilitar las consultas que requieren el modelo, agrega una clave válida y recrea los servicios con `docker compose up -d`.
-
-- **Error HTTP 503 al realizar una consulta:** si el mensaje indica que Gemini no está configurado, verifica que hayas definido `GEMINI_API_KEY` en `.env`. Sin esa clave, las consultas que requieren el modelo no pueden ejecutarse.
-
-- **Error HTTP 502 en la interfaz:** significa que la interfaz no pudo comunicarse con la API. Comprueba que ambos servicios estén activos con `docker compose ps` y revisa los registros mediante `docker compose logs api` y `docker compose logs interfaz`.
-
-- **Los servicios no inician:** revisa los registros con `docker compose logs` y comprueba que Docker Desktop esté funcionando y que los puertos publicados estén disponibles.
-
 ---
 
-### Componentes principales del proyecto
+## 8. Endpoints disponibles
 
-- **Agente financiero:** interpreta consultas y utiliza herramientas según la solicitud.
-- **Indicadores financieros:** calcula utilidad, margen de utilidad y porcentajes de costos y gastos.
-- **Conceptos financieros:** permite consultar definiciones como EBITDA, liquidez y capital de trabajo.
-- **Memoria conversacional:** mantiene contexto por sesión durante la ejecución.
-- **Recuperación RAG:** recupera información documental mediante ChromaDB, evalúa la relevancia de los documentos e identifica fuentes.
-- **Seguridad RAG:** incorpora un filtro basado en patrones para detectar documentos con instrucciones sospechosas.
-- **Trazabilidad:** registra metadatos técnicos de las interacciones.
-- **Supervisión humana:** incorpora mecanismos de interrupción y aprobación de operaciones mediante HumanInTheLoopMiddleware.
+### 8.1 API principal
 
-**Estado de integración:** el agente financiero incorpora supervisión humana en la ejecución de herramientas. El módulo RAG se encuentra implementado como componente separado del flujo principal del agente.
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/salud` | Comprueba el estado del servicio. |
+| POST | `/consultas` | Recibe una consulta financiera. |
+| POST | `/consultas/{session_id}/decision` | Procesa la aprobación o el rechazo de una operación. |
 
-### Tecnologías
-
-- Python 3.13.7
-- FastAPI
-- Docker y Docker Compose
-- Google Gemini API
-- LangChain y LangGraph
-- ChromaDB
-- Pydantic
-- Python-dotenv
-- NumPy
-- ONNX Runtime
-- Pytest
-
-### Limitaciones actuales
-
-- Memoria conversacional sin persistencia entre reinicios.
-- Funcionalidades financieras acotadas a las herramientas implementadas.
-- Recuperación RAG disponible como módulo separado del flujo principal del agente.
-- Filtro de inyección de instrucciones basado en patrones conocidos; no constituye una protección exhaustiva.
-- Supervisión humana implementada para controlar la ejecución de herramientas financieras.
-- Sin conexión directa a sistemas contables empresariales.
-- Requiere validación adicional en escenarios reales antes de utilizarse para decisiones financieras empresariales.
-
-### Autoría
-
-Proyecto desarrollado en el marco de la Especialización en Desarrollo con IA Generativa de Accenture, Skillnest.
-
-**PymeCopilot AI: Inteligencia artificial aplicada a la gestión financiera empresarial.**
+### Ejemplo: realizar una consulta
