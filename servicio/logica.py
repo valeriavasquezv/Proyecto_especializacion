@@ -1,5 +1,6 @@
 from langchain_core.messages import AIMessage
 from langgraph.types import Command
+from servicio import seguridad
 
 
 def _extraer_respuesta(mensajes):
@@ -25,6 +26,13 @@ def _extraer_respuesta(mensajes):
 
 def consultar_agente(ejecutor, session_id, pregunta):
     """Ejecuta una consulta financiera en el agente supervisado."""
+
+    if seguridad.detectar_inyeccion(pregunta):
+        return {
+            "session_id": session_id,
+            "estado": "rechazado",
+            "respuesta": seguridad.RECHAZO
+        }
 
     config = {
         "configurable": {
@@ -54,6 +62,7 @@ def consultar_agente(ejecutor, session_id, pregunta):
     respuesta = _extraer_respuesta(
         resultado.get("messages", [])
     )
+    respuesta = seguridad.limpiar_salida(respuesta, internos=("INSTRUCCIONES INTERNAS: Eres PymeCopilot AI",))
 
     return {
         "session_id": session_id,
@@ -98,7 +107,8 @@ def procesar_decision(ejecutor, session_id, aprobar):
     respuesta = _extraer_respuesta(
         resultado.get("messages", [])
     )
-
+    respuesta = seguridad.limpiar_salida(respuesta, internos=("INSTRUCCIONES INTERNAS: Eres PymeCopilot AI",))
+    
     return {
         "session_id": session_id,
         "estado": "completado",
