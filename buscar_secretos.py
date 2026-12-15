@@ -54,6 +54,11 @@ def archivos():
 def buscar_en_archivos():
     hallazgos = []
 
+    marcadores_seguros = {
+        "[secreto omitido]",
+        "[contenido interno omitido]",
+    }
+
     for ruta in archivos():
         texto = ruta.read_text(
             encoding="utf-8",
@@ -73,13 +78,19 @@ def buscar_en_archivos():
             )
 
             for m in regla.finditer(linea):
-                valor = ocultar(m.group(1))
+                valor_original = m.group(1).strip()
+
+                # Ignorar únicamente marcadores de protección conocidos.
+                if valor_original.casefold() in marcadores_seguros:
+                    continue
+
+                valor = ocultar(valor_original)
+
                 hallazgos.append(
                     f"{ruta}:{n} valor {valor}"
                 )
 
     return hallazgos
-
 
 def git(*args):
     r = subprocess.run(
