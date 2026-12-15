@@ -2,8 +2,8 @@
 
 Asistente inteligente para el análisis y la gestión financiera de micro y pequeñas empresas (PYMEs).
 
-**Proyecto:** Especialización en Inteligencia Artificial – Skillnest / Accenture
-**Estado:** Prototipo funcional (MVP)
+**Proyecto:** Especialización en Inteligencia Artificial – Skillnest / Accenture  
+**Estado:** Prototipo funcional (MVP)  
 **Lenguaje principal:** Python
 
 ---
@@ -217,4 +217,355 @@ docker compose down
 | POST | `/consultas` | Recibe una consulta financiera. |
 | POST | `/consultas/{session_id}/decision` | Procesa la aprobación o el rechazo de una operación. |
 
-### Ejemplo: realizar una consulta
+### Ejemplo: realizar una consulta financiera
+
+**POST `/consultas`**
+
+Cuerpo de la solicitud:
+
+```json
+{
+  "session_id": "sesion-001",
+  "pregunta": "¿Cuál es mi utilidad si tengo ingresos de 800000, costos de 300000 y gastos de 200000?"
+}
+```
+
+La pregunta debe tener entre 1 y 500 caracteres.
+
+Si el agente requiere ejecutar la herramienta de cálculo financiero, la respuesta tendrá el estado:
+
+```json
+{
+  "session_id": "sesion-001",
+  "estado": "pendiente_aprobacion",
+  "mensaje": "El cálculo financiero requiere aprobación humana."
+}
+```
+
+### Ejemplo: aprobar una operación
+
+**POST `/consultas/sesion-001/decision`**
+
+```json
+{
+  "aprobar": true
+}
+```
+
+Para rechazar la operación:
+
+```json
+{
+  "aprobar": false
+}
+```
+
+Estados posibles:
+
+- `completado`
+- `pendiente_aprobacion`
+- `rechazado`
+
+### 8.2 Interfaz web
+
+La interfaz expone los siguientes endpoints:
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/` | Muestra la página principal de PymeCopilot AI. |
+| GET | `/salud` | Comprueba la conexión configurada con la API. |
+| GET | `/preguntar` | Envía una consulta financiera a la API principal. |
+| POST | `/decision/{session_id}` | Envía la aprobación o el rechazo de una operación a la API principal. |
+
+### Flujo de aprobación desde la interfaz web
+
+Cuando el agente necesita ejecutar un cálculo financiero, la interfaz muestra una solicitud de aprobación.
+
+El usuario puede:
+
+1. Seleccionar **Aprobar cálculo** para autorizar la ejecución de la herramienta financiera.
+2. Seleccionar **Rechazar** para cancelar la operación.
+
+La interfaz envía la decisión mediante `POST /decision/{session_id}` y muestra el resultado devuelto por la API principal.
+
+---
+
+## 9. Verificación del funcionamiento
+
+### 9.1 Comprobar el estado de la API
+
+Abrir:
+
+```text
+http://localhost:8000/salud
+```
+
+La respuesta debe indicar:
+
+- `estado`: `ok`.
+- `entorno`: entorno configurado.
+- `modelo`: modelo simulado, configurado o sin clave.
+
+### 9.2 Comprobar la interfaz
+
+Abrir:
+
+```text
+http://localhost:8080
+```
+
+Debe mostrarse la página de PymeCopilot AI y permitir ingresar una consulta financiera.
+
+### 9.3 Comprobar la documentación de FastAPI
+
+Abrir:
+
+```text
+http://localhost:8000/docs
+```
+
+Esta dirección permite revisar e interactuar con los endpoints disponibles.
+
+### 9.4 Probar una consulta financiera con aprobación
+
+Para verificar el flujo principal del MVP:
+
+1. Configurar una clave válida de Gemini en el archivo `.env`.
+2. Mantener `MODELO_SIMULADO=false`.
+3. Iniciar los servicios mediante Docker Compose.
+4. Abrir la interfaz web en `http://localhost:8080`.
+5. Ingresar una consulta financiera, por ejemplo:
+
+   "Mis ingresos son $2.000.000, mis costos son $1.000.000 y mis gastos son $500.000. ¿Cuál es mi utilidad y margen?"
+
+6. Presionar **Consultar**.
+7. Si el agente solicita autorización para ejecutar el cálculo, aparecerá el panel de aprobación.
+8. Presionar **Aprobar cálculo**.
+9. Verificar que la interfaz muestre la respuesta generada por el agente.
+
+### 9.5 Probar el rechazo de una operación
+
+1. Ingresar una nueva consulta que requiera un cálculo financiero.
+2. Esperar a que aparezca la solicitud de aprobación.
+3. Presionar **Rechazar**.
+4. Verificar que la interfaz muestre el resultado del rechazo.
+
+### 9.6 Comportamiento sin clave Gemini
+
+Si no existe una clave Gemini y el modelo simulado está desactivado, las consultas financieras responden con HTTP 503.
+
+Esto no significa necesariamente que la API esté caída: puede indicar que el modelo no está configurado.
+
+---
+
+## 10. Pruebas automatizadas
+
+El proyecto utiliza Pytest para verificar el funcionamiento de sus componentes.
+
+### Instalar dependencias de desarrollo
+
+Con Python instalado y un entorno virtual activado:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
+
+### Ejecutar todas las pruebas
+
+```powershell
+python -m pytest -q
+```
+
+### Ejecutar las pruebas parciales
+
+```powershell
+python -m pytest tests/parciales -v
+```
+
+### Ejecutar las pruebas de API
+
+```powershell
+python -m pytest tests/test_api.py -v
+```
+
+### Resultado de validación
+
+En la validación realizada durante el desarrollo del proyecto:
+
+```text
+88 passed in 7.43s
+```
+
+Este resultado corresponde a la ejecución registrada durante la preparación de esta documentación. No representa una garantía de que futuras versiones mantengan el mismo resultado.
+
+---
+
+## 11. Herramientas adicionales de verificación
+
+El repositorio incluye scripts complementarios para revisar aspectos específicos del proyecto.
+
+### Verificar el Dockerfile
+
+```powershell
+python verificar_dockerfile.py
+```
+
+Comprueba aspectos como la imagen base, instalación de dependencias, usuario no privilegiado, puerto, HEALTHCHECK y comando de inicio.
+
+### Buscar posibles secretos
+
+```powershell
+python buscar_secretos.py pymecopilot-ai/api:0.3
+```
+
+Revisa posibles credenciales expuestas en archivos, configuración Git y la imagen Docker indicada.
+
+### Verificar el stack Docker
+
+```powershell
+python verificar_stack.py
+```
+
+Ejecuta siete comprobaciones sobre la configuración, inicio, disponibilidad, comunicación y detención de los servicios.
+
+Este último script necesita Docker disponible y sus dependencias de Python instaladas. Cuando no hay clave Gemini, algunos casos que requieren ese servicio se omiten.
+
+---
+
+## 12. Decisiones técnicas
+
+### Selección del modelo
+
+Se seleccionó provisionalmente `gemini-3.1-flash-lite`, priorizando el costo promedio por solicitud en la evaluación inicial.
+
+La decisión se basó en una comparación preliminar entre dos modelos de Gemini. Se requiere ampliar las pruebas con preguntas representativas antes de considerar definitiva esta elección.
+
+### Agente supervisado
+
+Se utiliza LangChain y LangGraph para construir un agente que puede seleccionar herramientas financieras.
+
+Se incorpora `HumanInTheLoopMiddleware` para solicitar aprobación antes de ejecutar la herramienta `calcular_indicadores_financieros`.
+
+La consulta de conceptos financieros no requiere aprobación previa.
+
+### Separación de servicios
+
+La API y la interfaz se ejecutan en contenedores independientes.
+
+Esta separación permite mantener diferenciadas la lógica de negocio y la presentación al usuario.
+
+### Modelo simulado
+
+Se incorpora un modelo simulado para facilitar pruebas controladas sin depender de solicitudes externas a Gemini.
+
+### Recuperación documental
+
+El módulo RAG se mantiene independiente del agente supervisado. Esta separación permite desarrollar y validar la recuperación documental sin presentarla como una funcionalidad ya integrada al flujo principal.
+
+---
+
+## 13. Limitaciones conocidas
+
+El MVP presenta las siguientes limitaciones:
+
+- No reemplaza la revisión de un profesional financiero.
+- No ejecuta transferencias, pagos ni transacciones económicas.
+- No modifica registros en sistemas contables externos.
+- Las herramientas financieras disponibles tienen un alcance limitado.
+- El módulo RAG todavía no está integrado al agente supervisado.
+- No se encuentran implementadas las alertas automáticas de rentabilidad y gastos previstas para futuras versiones.
+- No se generan informes financieros descargables.
+- La memoria de conversación utiliza almacenamiento en memoria y no garantiza persistencia después de reiniciar el servicio.
+- Los mecanismos de detección de instrucciones sospechosas tienen un alcance limitado.
+- El comportamiento y la calidad de las respuestas requieren validación con casos reales y preguntas representativas.
+
+---
+
+## 14. Estructura del repositorio
+
+```text
+Proyecto_especializacion/
+│
+├── servicio/
+│   ├── main.py
+│   ├── modelo_simulado.py
+│   └── seguridad.py
+│
+├── src/
+│   ├── agente_financiero.py
+│   ├── agente_supervisado.py
+│   ├── cadena_tres_pasos.py
+│   ├── cliente.py
+│   ├── enrutamiento.py
+│   ├── recuperacion_rag.py
+│   ├── supervision_humana.py
+│   └── trazabilidad.py
+│
+├── interfaz/
+│   ├── Dockerfile
+│   ├── main.py
+│   └── requirements.txt
+│
+├── tests/
+│   ├── parciales/
+│   ├── test_api.py
+│   ├── test_cliente.py
+│   ├── test_enrutamiento.py
+│   └── ...
+│
+├── docs/
+│   ├── Decision_arquitectura.md
+│   ├── ficha_diseno_funcional.md
+│   ├── limites_autonomia_agente.md
+│   ├── matriz_pruebas.md
+│   └── ...
+│
+├── prompts/
+│
+├── corpus/
+│
+├── Dockerfile
+├── compose.yaml
+├── requirements.txt
+├── requirements-dev.txt
+├── .env.example
+├── .gitignore
+├── .dockerignore
+├── buscar_secretos.py
+├── verificar_dockerfile.py
+├── verificar_stack.py
+└── README.md
+```
+
+La estructura muestra los principales directorios y archivos del proyecto. Se omiten entornos virtuales, cachés, archivos temporales y bases vectoriales generadas localmente.
+
+---
+
+## 15. Seguridad
+
+Se consideran las siguientes medidas:
+
+- Uso de variables de entorno para gestionar la clave Gemini.
+- Exclusión del archivo `.env` mediante `.gitignore`.
+- Disponibilidad de `.env.example` como plantilla de configuración.
+- Exclusión de secretos y archivos locales del contexto Docker.
+- Uso de un usuario no privilegiado en el contenedor de la API.
+- Validación de las consultas mediante Pydantic.
+- Filtrado de instrucciones sospechosas.
+- Registro de trazabilidad de las interacciones.
+
+---
+
+## 16. Estado del proyecto
+
+PymeCopilot AI corresponde a un prototipo funcional desarrollado como proyecto de especialización en Inteligencia Artificial.
+
+El MVP integra una API financiera, un agente supervisado, herramientas de cálculo y consulta, una interfaz web con aprobación humana y ejecución mediante Docker.
+
+El proyecto cuenta además con un módulo independiente de recuperación documental y una batería de pruebas automatizadas.
+
+**Próxima evolución:** integrar progresivamente el módulo RAG con el agente supervisado, ampliar las herramientas financieras y validar el sistema con escenarios reales de pequeñas empresas.
+
+---
+
+**Proyecto desarrollado en el marco de la Especialización en Inteligencia Artificial – Skillnest / Accenture.**
